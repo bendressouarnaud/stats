@@ -42,8 +42,10 @@ public class StatistiqueService {
     private final OutilService outilService;
     private final UtilisateurRepository utilisateurRepository;
     private final ProcesVerbalRepository procesVerbalRepository;
-    private List<String> colorList = List.of("#213AA6", "#21A683", "#C25F9D", "#C2AB5F", "#C27B5F", "#82C25F"
-            , "#5FC2BA", "#5FABC2", "#C25F71", "#827444", "#44827F", "#454482");
+    private List<String> colorList = List.of(
+            "#213AA6", "#21A683", "#C25F9D", "#C2AB5F", "#C27B5F", "#82C25F"
+            , "#5FC2BA", "#5FABC2", "#C25F71", "#827444", "#44827F", "#454482",
+            "#CF5942", "#2F8727", "#273E87");
 
 
     // M E T H O D S :
@@ -712,8 +714,12 @@ public class StatistiqueService {
         return colorList.get(index);
     }
 
-    public BubbleChartData getStatsForBubbleChart(){
-        List<Tuple> listeTuple = artisanRepository.getBubbleChartData(OffsetDateTime.now().getYear());
+    public BubbleChartData getStatsForBubbleChart(long... crmId){
+        List<Tuple> listeTuple =
+            crmId.length == 0 ?
+            artisanRepository.getBubbleChartData(OffsetDateTime.now().getYear()) :
+            artisanRepository.getBubbleChartArtisanFromDepartmentWhoPaid(
+                OffsetDateTime.now().getYear(), crmId[0]);
         BubbleChartData bubbleChartData = BubbleChartData.builder()
                 .dataSet(new ArrayList<>())
                 .build();
@@ -721,36 +727,25 @@ public class StatistiqueService {
         int indexColor = 0;
         for(Tuple tuple : listeTuple){
             if(bubbleChartData.getDataSet().stream()
-                    .filter(dataSet -> dataSet.getLabel().equals(tuple.get("label", String.class)))
+                    .filter(dataSet -> dataSet.getLabel().equals(
+                            tuple.get(crmId.length == 0 ? "label" : "libelle", String.class)))
                     .findFirst().isEmpty()){
                 // Add new
                 Point point = new Point((tuple.get("mois", BigDecimal.class)).intValue(), tuple.get("total_enrole", Long.class),
                         tuple.get("total_paiement", Long.class));
                 List<Point> liste = new ArrayList<>();
-                // Try to FEED if NEEDED :
-                //liste = populateIfNeeded((tuple.get("mois", BigDecimal.class)).intValue(), lesMois, liste);
-                // Order
-                /*if(liste.size() > 1){
-                    liste = new ArrayList<>(liste.stream()
-                            .sorted(
-                                    Comparator.comparing(Point::x)
-                            ).toList());
-                }*/
-                // Add the new ONE :
                 liste.add(point);
                 DataSet dataSet = DataSet.builder()
-                        .label(tuple.get("label", String.class))
+                        .label(tuple.get(crmId.length == 0 ? "label" : "libelle", String.class))
                         .backgroundColor(getColor(indexColor++))
                         .data(liste)
                         .build();
                 bubbleChartData.getDataSet().add(dataSet);
-                // Add the month :
-                //lesMois.add((tuple.get("mois", BigDecimal.class)).intValue());
             }
             else{
                 // Add new POINTs :
                 DataSet currentDataSet = bubbleChartData.getDataSet().stream()
-                        .filter(dataSet -> dataSet.getLabel().equals(tuple.get("label", String.class)))
+                        .filter(dataSet -> dataSet.getLabel().equals(tuple.get(crmId.length == 0 ? "label" : "libelle", String.class)))
                         .findFirst().get();
                 List<Point> newListe = new ArrayList<>(currentDataSet.getData());
                 newListe.add(
@@ -759,10 +754,8 @@ public class StatistiqueService {
                 );
                 // Find and replace :
                 bubbleChartData.getDataSet().stream()
-                        .filter(dataSet -> dataSet.getLabel().equals(tuple.get("label", String.class)))
+                        .filter(dataSet -> dataSet.getLabel().equals(tuple.get(crmId.length == 0 ? "label" : "libelle", String.class)))
                         .findFirst().get().setData(newListe);
-                // Add the month :
-                //lesMois.add((tuple.get("mois", BigDecimal.class)).intValue());
             }
         }
 
@@ -786,9 +779,6 @@ public class StatistiqueService {
                         ).toList());
             }
         }
-
-        //System.out.println("Les mois : " + lesMois);
-        // From there, browse
         return bubbleChartData;
     }
 
@@ -817,8 +807,11 @@ public class StatistiqueService {
             ).build();
     }
 
-    public BubbleChartData getBubbleChartDataForArtisanToPay(){
-        List<Tuple> listeTuple = artisanRepository.getBubbleDataForArtisanAmountToRecover(OffsetDateTime.now().getYear());
+    public BubbleChartData getBubbleChartDataForArtisanToPay(long... crmId){
+        List<Tuple> listeTuple = crmId.length == 0 ?
+                artisanRepository.getBubbleDataForArtisanAmountToRecover(OffsetDateTime.now().getYear()) :
+                artisanRepository.getBubbleDataForArtisanAmountToRecoverDepartement(OffsetDateTime.now().getYear(),
+                        crmId[0]);
         BubbleChartData bubbleChartData = BubbleChartData.builder()
                 .dataSet(new ArrayList<>())
                 .build();
@@ -826,7 +819,8 @@ public class StatistiqueService {
         int indexColor = 0;
         for(Tuple tuple : listeTuple){
             if(bubbleChartData.getDataSet().stream()
-                    .filter(dataSet -> dataSet.getLabel().equals(tuple.get("label", String.class)))
+                    .filter(dataSet -> dataSet.getLabel().equals(
+                            tuple.get(crmId.length == 0 ? "label" : "libelle", String.class)))
                     .findFirst().isEmpty()){
                 // Add new
                 Point point = new Point(
@@ -838,7 +832,7 @@ public class StatistiqueService {
                 // Add the new ONE :
                 liste.add(point);
                 DataSet dataSet = DataSet.builder()
-                        .label(tuple.get("label", String.class))
+                        .label(tuple.get(crmId.length == 0 ? "label" : "libelle", String.class))
                         .backgroundColor(getColor(indexColor++))
                         .data(liste)
                         .build();
@@ -847,7 +841,8 @@ public class StatistiqueService {
             else{
                 // Add new POINTs :
                 DataSet currentDataSet = bubbleChartData.getDataSet().stream()
-                        .filter(dataSet -> dataSet.getLabel().equals(tuple.get("label", String.class)))
+                        .filter(dataSet -> dataSet.getLabel().equals(
+                                tuple.get(crmId.length == 0 ? "label" : "libelle", String.class)))
                         .findFirst().get();
                 List<Point> newListe = new ArrayList<>(currentDataSet.getData());
                 newListe.add(
@@ -858,7 +853,8 @@ public class StatistiqueService {
                 );
                 // Find and replace :
                 bubbleChartData.getDataSet().stream()
-                        .filter(dataSet -> dataSet.getLabel().equals(tuple.get("label", String.class)))
+                        .filter(dataSet -> dataSet.getLabel().equals(
+                                tuple.get(crmId.length == 0 ? "label" : "libelle", String.class)))
                         .findFirst().get().setData(newListe);
             }
         }
@@ -896,8 +892,10 @@ public class StatistiqueService {
         }
     }
 
-    public BubbleChartData getBubbleDataEnrolementAndPaymentForLastSevenDays(){
-        List<Tuple> listeTuple = artisanRepository.getBubbleDataEnrolementAndPaymentForLastSevenDays();
+    public BubbleChartData getBubbleDataEnrolementAndPaymentForLastSevenDays(long... crmId){
+        List<Tuple> listeTuple = crmId.length == 0 ?
+                artisanRepository.getBubbleDataEnrolementAndPaymentForLastSevenDays() :
+                artisanRepository.getBubbleDataEnrolementAndPaymentForLastSevenDaysDepartement(crmId[0]);
         BubbleChartData bubbleChartData = BubbleChartData.builder()
                 .dataSet(new ArrayList<>())
                 .build();
@@ -905,7 +903,8 @@ public class StatistiqueService {
         int indexColor = 0;
         for(Tuple tuple : listeTuple){
             if(bubbleChartData.getDataSet().stream()
-                    .filter(dataSet -> dataSet.getLabel().equals(tuple.get("label", String.class)))
+                    .filter(dataSet -> dataSet.getLabel().equals(
+                            tuple.get(crmId.length == 0 ? "label" : "libelle", String.class)))
                     .findFirst().isEmpty()){
                 // Pick the DAY :
                 lesJours.add((tuple.get("jour", BigDecimal.class)).intValue());
@@ -919,7 +918,7 @@ public class StatistiqueService {
                 // Add the new ONE :
                 liste.add(point);
                 DataSet dataSet = DataSet.builder()
-                        .label(tuple.get("label", String.class))
+                        .label(tuple.get(crmId.length == 0 ? "label" : "libelle", String.class))
                         .backgroundColor(getColor(indexColor++))
                         .data(liste)
                         .build();
@@ -928,7 +927,8 @@ public class StatistiqueService {
             else{
                 // Add new POINTs :
                 DataSet currentDataSet = bubbleChartData.getDataSet().stream()
-                        .filter(dataSet -> dataSet.getLabel().equals(tuple.get("label", String.class)))
+                        .filter(dataSet -> dataSet.getLabel().equals(
+                                tuple.get(crmId.length == 0 ? "label" : "libelle", String.class)))
                         .findFirst().get();
                 List<Point> newListe = new ArrayList<>(currentDataSet.getData());
                 // Pick the DAY :
@@ -942,7 +942,8 @@ public class StatistiqueService {
                 );
                 // Find and replace :
                 bubbleChartData.getDataSet().stream()
-                        .filter(dataSet -> dataSet.getLabel().equals(tuple.get("label", String.class)))
+                        .filter(dataSet -> dataSet.getLabel().equals(
+                                tuple.get(crmId.length == 0 ? "label" : "libelle", String.class)))
                         .findFirst().get().setData(newListe);
             }
         }

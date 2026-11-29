@@ -342,21 +342,28 @@ public class AccueilController {
     }
 
     @Operation(summary = "Récupérer le nombre de personnes enrolées et ayant payé par mois et par CRM")
-    @GetMapping(value="/get-bubble-chart-data")
-    private BubbleChartData getBubbleChartData() {
-        return statistiqueService.getStatsForBubbleChart();
+    @GetMapping(value={"/get-bubble-chart-data",
+            "/get-bubble-chart-data/{crmId}"
+    })
+    private BubbleChartData getBubbleChartData(@PathVariable(required = false) Long crmId) {
+        return crmId == null ? statistiqueService.getStatsForBubbleChart() :
+            statistiqueService.getStatsForBubbleChart(crmId);
     }
 
     @Operation(summary = "Récupérer le nombre de personnes enrolées par mois et devant s'acquiter des frais d'enrôlement par mois et par CRM")
-    @GetMapping(value="/get-bubble-data-artisan-to-pay")
-    private BubbleChartData getBubbleChartDataForArtisanToPay() {
-        return statistiqueService.getBubbleChartDataForArtisanToPay();
+    @GetMapping(value={"/get-bubble-data-artisan-to-pay",
+            "/get-bubble-data-artisan-to-pay/{crmId}"})
+    private BubbleChartData getBubbleChartDataForArtisanToPay(@PathVariable(required = false) Long crmId) {
+        return crmId == null ? statistiqueService.getBubbleChartDataForArtisanToPay() :
+            statistiqueService.getBubbleChartDataForArtisanToPay(crmId);
     }
 
     @Operation(summary = "Récupérer le nombre journalier d'enrôlement et de paiement associé sur les 7 derniers jours par CRM")
-    @GetMapping(value="/get-bubble-data-payment-last-seven-days")
-    private BubbleChartData getBubbleDataEnrolementAndPaymentForLastSevenDays() {
-        return statistiqueService.getBubbleDataEnrolementAndPaymentForLastSevenDays();
+    @GetMapping(value= {"/get-bubble-data-payment-last-seven-days",
+            "/get-bubble-data-payment-last-seven-days/{crmId}"})
+    private BubbleChartData getBubbleDataEnrolementAndPaymentForLastSevenDays(@PathVariable(required = false) Long crmId) {
+        return crmId == null ? statistiqueService.getBubbleDataEnrolementAndPaymentForLastSevenDays() :
+                statistiqueService.getBubbleDataEnrolementAndPaymentForLastSevenDays(crmId);
     }
 
     @Operation(summary = "Récupérer les statistiques d'enrôlement et de paiement pour un mois donné de l'année")

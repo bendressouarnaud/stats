@@ -1,9 +1,6 @@
 package com.cnmci.stats.repository;
 
-import com.cnmci.core.model.Apprenti;
-import com.cnmci.core.model.Artisan;
-import com.cnmci.core.model.Crm;
-import com.cnmci.core.model.Utilisateur;
+import com.cnmci.core.model.*;
 import jakarta.persistence.Tuple;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -431,6 +428,17 @@ public interface ArtisanRepository extends CrudRepository<Artisan, Long> {
             nativeQuery = true)
     List<Tuple> getBubbleChartData(int year);
 
+    @Query(value = "select b.id, b.libelle, extract(month from a.created_at) mois, count(a.id) total_enrole," +
+            "case when sum(montant) is not null then sum(montant) else 0 end as total_paiement " +
+            "from artisan a inner join departement b on b.id = a.departement_id " +
+            "left join paiement_enrolement c on (c.artisan_id = a.id and extract(month from a.created_at) = " +
+            "extract(month from c.created_at)) " +
+            "where extract(year from a.created_at) = :year and a.crm_id = :crmId " +
+            "group by b.id, b.libelle, extract(month from a.created_at) " +
+            "order by b.id asc, extract(month from a.created_at) asc",
+            nativeQuery = true)
+    List<Tuple> getBubbleChartArtisanFromDepartmentWhoPaid(int year, long crmId);
+
     @Query(value = "select id, label, mois, sum(total_enrole) total_enrole, sum(somme_a_encaisser) somme_a_encaisser from (" +
             "select b.id, b.label, extract(month from a.created_at) mois, count(a.id) total_enrole, " +
             "case when a.statut_type = 0 then (count(a.id) * 15000) - " +
@@ -444,6 +452,20 @@ public interface ArtisanRepository extends CrudRepository<Artisan, Long> {
             "order by id asc, mois asc",
             nativeQuery = true)
     List<Tuple> getBubbleDataForArtisanAmountToRecover(int year);
+
+    @Query(value = "select id, libelle, mois, sum(total_enrole) total_enrole, sum(somme_a_encaisser) somme_a_encaisser from (" +
+            "select b.id, b.libelle, extract(month from a.created_at) mois, count(a.id) total_enrole, " +
+            "case when a.statut_type = 0 then (count(a.id) * 15000) - " +
+            "(case when sum(c.montant) is not null then sum(c.montant) else 0 end) " +
+            "else (count(a.id) * 5000) - (case when sum(c.montant) is not null then sum(c.montant) else 0 end) end as somme_a_encaisser " +
+            "from artisan a inner join departement b on (b.id = a.departement_id and a.statut_paiement in (0,1)) " +
+            "left join paiement_enrolement c on (c.artisan_id = a.id and extract(month from a.created_at) = extract(month from c.created_at)) " +
+            "where extract(year from a.created_at) = :year and b.crm_id = :crmId " +
+            "group by b.id, b.libelle, extract(month from a.created_at), a.statut_type " +
+            ") a group by id, libelle, mois " +
+            "order by id asc, mois asc",
+            nativeQuery = true)
+    List<Tuple> getBubbleDataForArtisanAmountToRecoverDepartement(int year, long crmId);
 
     @Query(value = "select id, label,mois,jour,sum(nombre_enrole) as nombre_enrole, sum(total_encaisse) as total_encaisse from ( " +
             "select a.id,a.label,extract(month from b.created_at) mois," +
@@ -505,6 +527,70 @@ public interface ArtisanRepository extends CrudRepository<Artisan, Long> {
             "order by id asc, mois desc, jour desc",
             nativeQuery = true)
     List<Tuple> getBubbleDataEnrolementAndPaymentForLastSevenDays();
+
+
+    @Query(value = "select id, libelle,mois,jour,sum(nombre_enrole) as nombre_enrole, " +
+            "sum(total_encaisse) as total_encaisse from ( " +
+            "select a.id,a.libelle,extract(month from b.created_at) mois," +
+            "extract(day from b.created_at) jour, count(b.id) as nombre_enrole," +
+            "case when sum(c.montant) is null then 0 else sum(c.montant) end as total_encaisse " +
+            "from departement a inner join artisan b on a.id = b.departement_id " +
+            "left join paiement_enrolement c on b.id = c.artisan_id " +
+            "where date(b.created_at) >= date(now()) - 7 and b.crm_id = :crmId " +
+            "group by a.id,a.libelle,extract(month from b.created_at), extract(day from b.created_at) " +
+            "union all " +
+            "select d.id,d.libelle,extract(month from a.created_at) mois," +
+            "extract(day from a.created_at) jour, count(a.id) as nombre_enrole," +
+            "case when sum(e.montant) is null then 0 else sum(e.montant) end as total_encaisse from " +
+            "apprenti a inner join artisan_apprenti b on b.apprenti_id = a.id " +
+            "inner join artisan c on c.id = b.artisan_id " +
+            "inner join departement d on d.id = c.departement_id " +
+            "left join paiement_enrolement e on a.id = e.apprenti_id " +
+            "where date(a.created_at) >= date(now()) - 7 and c.crm_id = :crmId " +
+            "group by d.id,d.libelle,extract(month from a.created_at), extract(day from a.created_at) " +
+            "union all " +
+            "select d.id,d.libelle,extract(month from a.created_at) mois," +
+            "extract(day from a.created_at) jour, count(a.id) as nombre_enrole," +
+            "case when sum(e.montant) is null then 0 else sum(e.montant) end as total_encaisse from " +
+            "apprenti a inner join entreprise_apprenti b on b.apprenti_id = a.id " +
+            "inner join entreprise c on c.id = b.entreprise_id " +
+            "inner join departement d on d.id = c.departement_id " +
+            "left join paiement_enrolement e on a.id = e.apprenti_id " +
+            "where date(a.created_at) >= date(now()) - 7 and c.crm_id = :crmId " +
+            "group by d.id,d.libelle,extract(month from a.created_at), extract(day from a.created_at) " +
+            "union all " +
+            "select d.id,d.libelle,extract(month from a.created_at) mois," +
+            "extract(day from a.created_at) jour, count(a.id) as nombre_enrole," +
+            "case when sum(e.montant) is null then 0 else sum(e.montant) end as total_encaisse from " +
+            "compagnon a inner join artisan_compagnon b on b.compagnon_id = a.id " +
+            "inner join artisan c on c.id = b.artisan_id " +
+            "inner join departement d on d.id = c.departement_id " +
+            "left join paiement_enrolement e on a.id = e.compagnon_id " +
+            "where date(a.created_at) >= date(now()) - 7 and c.crm_id = :crmId " +
+            "group by d.id,d.libelle,extract(month from a.created_at), extract(day from a.created_at) " +
+            "union all " +
+            "select d.id,d.libelle,extract(month from a.created_at) mois," +
+            "extract(day from a.created_at) jour, count(a.id) as nombre_enrole," +
+            "case when sum(e.montant) is null then 0 else sum(e.montant) end as total_encaisse from " +
+            "compagnon a inner join entreprise_compagnon b on b.compagnon_id = a.id " +
+            "inner join entreprise c on c.id = b.entreprise_id " +
+            "inner join departement d on d.id = c.departement_id " +
+            "left join paiement_enrolement e on a.id = e.compagnon_id " +
+            "where date(a.created_at) >= date(now()) - 7 and c.crm_id = :crmId " +
+            "group by d.id,d.libelle,extract(month from a.created_at), extract(day from a.created_at) " +
+            "union all " +
+            "select a.id,a.libelle,extract(month from b.created_at) mois," +
+            "extract(day from b.created_at) jour, count(b.id) as nombre_enrole," +
+            "case when sum(c.montant) is null then 0 else sum(c.montant) end as total_encaisse " +
+            "from departement a inner join entreprise b on a.id = b.departement_id " +
+            "left join paiement_enrolement c on b.id = c.entreprise_id " +
+            "where date(b.created_at) >= date(now()) - 7 and b.crm_id = :crmId " +
+            "group by a.id,a.libelle,extract(month from b.created_at), extract(day from b.created_at) " +
+            ") a group by id,libelle,mois,jour " +
+            "order by id asc, mois desc, jour desc",
+            nativeQuery = true)
+    List<Tuple> getBubbleDataEnrolementAndPaymentForLastSevenDaysDepartement(long crmId);
+
 
     @Query(value = "select a.id,a.nom,a.prenom,a.contact,profil,crm, artisan_identifie,entreprise_identifie,compagnon_identifie," +
             "apprenti_identifie, artisan_renouvellement, artisan_15000, artisan_10000,artisan_5000, artisan_3000, entreprise_25000," +
