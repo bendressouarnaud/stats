@@ -334,11 +334,12 @@ public class AccueilController {
     }
 
     @Operation(summary = "Récupérer le total d'artisans/CRM ayant reçu ou non leur numéro CNPS")
-    @GetMapping(value="/get-polar-chart-artisan-cnps/{tag}")
+    @GetMapping(value={"/get-polar-chart-artisan-cnps/{tag}",
+        "/get-polar-chart-artisan-cnps/{tag}/{crmId}"})
     @Parameter(name = "tag", description = "1 : Artisans immatriculés par la CNPS, 0 : Artisans en attente d'immatriculation")
     private PolarChartData getPolarAreaForArtisanFromCrmTaggedByCnps(
-            @PathVariable int tag) {
-        return statistiqueService.getPolarAreaForArtisanFromCrmTaggedByCnps(tag, 1);
+            @PathVariable int tag, @PathVariable(required = false) Long crmId) {
+        return statistiqueService.getPolarAreaForArtisanFromCrmTaggedByCnps(tag, 1, crmId);
     }
 
     @Operation(summary = "Récupérer le nombre de personnes enrolées et ayant payé par mois et par CRM")

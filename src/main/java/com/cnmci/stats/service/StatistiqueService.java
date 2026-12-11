@@ -782,15 +782,17 @@ public class StatistiqueService {
         return bubbleChartData;
     }
 
-    public PolarChartData getPolarAreaForArtisanFromCrmTaggedByCnps(int taggedByCnps, int statutKyc){
-        List<Tuple> listeTuple = artisanRepository.getPolarAreaForArtisanTaggedByCnpsOrNot(taggedByCnps == 1,
-                statutKyc);
+    public PolarChartData getPolarAreaForArtisanFromCrmTaggedByCnps(int taggedByCnps, int statutKyc, Long crmId) {
+        List<Tuple> listeTuple = crmId == null ?
+            artisanRepository.getPolarAreaForArtisanTaggedByCnpsOrNot(taggedByCnps == 1, statutKyc) :
+            artisanRepository.getPolarAreaForArtisanFromDepartmentTaggedByCnpsOrNot(taggedByCnps == 1,
+                statutKyc, crmId);
         List<String> labels = new ArrayList<>();
         List<Long> data = new ArrayList<>();
         List<String> backgroundColor = new ArrayList<>();
         int indexColor = 0;
         for(Tuple tuple : listeTuple){
-            labels.add(tuple.get("label", String.class));
+            labels.add(tuple.get(crmId == null ? "label" : "libelle", String.class));
             data.add(tuple.get("total", Long.class));
             backgroundColor.add(getColor(indexColor++));
         }
@@ -798,8 +800,12 @@ public class StatistiqueService {
             .labels(labels)
             .dataSetPolars(
                 List.of(DataSetPolar.builder()
-                    .label(taggedByCnps == 1 ? "Artisans des CRMs ayant obtenu leur numéro CNPS" :
-                            "Artisans des CRMs en attente d'attribution de numéro CNPS")
+                    .label(crmId == null ?
+                            (taggedByCnps == 1 ? "Artisans des CRMs ayant obtenu leur numéro CNPS" :
+                            "Artisans des CRMs en attente d'attribution de numéro CNPS") :
+                            (taggedByCnps == 1 ? "Artisans des Départements ayant obtenu leur numéro CNPS" :
+                                "Artisans des Départements en attente d'attribution de numéro CNPS")
+                            )
                     .data(data)
                     .backgroundColor(backgroundColor)
                     .build()
