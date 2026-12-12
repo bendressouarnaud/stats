@@ -30,10 +30,11 @@ public class FileProcessingController {
     private String convertStringToDate(String date){
         try {
             System.out.println("Date : " + date);
-            String[] tpDAte = date.split("/");
-            return tpDAte[2] + "-" + tpDAte[1] + "-" + tpDAte[0] + "T00:00:00+00:00";
+            //String[] tpDAte = date.split("/");
+            return date + "T00:00:00+00:00";
         }
         catch (Exception exc){
+            System.out.println("EXCEPTION DATE : " + exc.getMessage());
             return null;
         }
     }
@@ -48,7 +49,7 @@ public class FileProcessingController {
                 String line;
                 int cpt_i = 0;
 
-                while ((line = reader.readLine()) != null && (cpt_i >= 0 && cpt_i <= 5)) {
+                while ((line = reader.readLine()) != null) {
                     cpt_i++;
                     if (cpt_i >= 2) {
                         String[] tableau = line.split(",");
@@ -73,30 +74,42 @@ public class FileProcessingController {
                         String numeroRegistre = tableau[76];
                         // 91
                         String sigle = tableau[91];
-                        String activite = tableau[169];
+                        //String activite = tableau[169];
 
-                        activite = activite.replace(" ", "");
+                        //activite = activite.replace(" ", "");
 
                         // String dateTimeString = "2024-04-11T10:15:30+01:00";
-                        OffsetDateTime dNai = convertStringToDate(dateNaissance) != null ?
-                                OffsetDateTime.parse(convertStringToDate(dateNaissance)) : null;
-                        OffsetDateTime dCreationEntreprise = convertStringToDate(dateCreationEntreprise) != null ?
-                                OffsetDateTime.parse(convertStringToDate(dateCreationEntreprise)) : null;
+                        OffsetDateTime dNai = null;
+                        try{
+                            dNai = convertStringToDate(dateNaissance.replaceAll("\"", "")) != null ?
+                                    OffsetDateTime.parse(convertStringToDate(dateNaissance.replaceAll("\"", ""))) : null;
+                        }
+                        catch (Exception ex){}
+
+                        OffsetDateTime dCreationEntreprise = null;
+                        try{
+                            dCreationEntreprise = convertStringToDate(dateCreationEntreprise.replaceAll("\"", "")) != null ?
+                                    OffsetDateTime.parse(convertStringToDate(dateCreationEntreprise.replaceAll("\"", ""))) : null;
+                        }
+                        catch (Exception ex){}
+
+
+                        System.out.println("Insertion : " + cpt_i);
 
                         artisanOldRepository.save(
                                 ArtisanOld.builder()
-                                        .nom(nom)
-                                        .prenom(prenom)
+                                        .nom(nom.replaceAll("\"", ""))
+                                        .prenom(prenom.replaceAll("\"", ""))
                                         .dateNaissance(dNai)
-                                        .lieuNaissance(lieuNaissance)
-                                        .contact1(contact1)
+                                        .lieuNaissance(lieuNaissance.replaceAll("\"", ""))
+                                        .contact1(contact1.replaceAll("\"", ""))
                                         .email("")
-                                        .numeroPieceIdentite(numeroPieceIdentite)
-                                        .specialite(specialite)
-                                        .raisonSociale(raisonSociale)
-                                        .numeroRegistre(numeroRegistre)
+                                        .numeroPieceIdentite(numeroPieceIdentite.replaceAll("\"", ""))
+                                        .specialite(specialite.replaceAll("\"", ""))
+                                        .raisonSociale(raisonSociale.replaceAll("\"", ""))
+                                        .numeroRegistre(numeroRegistre.replaceAll("\"", ""))
                                         .dateFinValidite(null)
-                                        .communeActivite(communeActivite)
+                                        .communeActivite(communeActivite.replaceAll("\"", ""))
                                         .dateCreationEntreprise(dCreationEntreprise)
                                         .build()
                         );
