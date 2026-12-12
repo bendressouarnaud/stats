@@ -19,7 +19,7 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class FileProcessingController {
 
-    private final CommuneRepository communeRepository;
+    /*private final CommuneRepository communeRepository;
     private final ArtisanOldRepository artisanOldRepository;
     // A T T R I B U T E S :
     @Value("classpath:artisans_complet.csv")
@@ -30,7 +30,6 @@ public class FileProcessingController {
     private String convertStringToDate(String date){
         try {
             System.out.println("Date : " + date);
-            //String[] tpDAte = date.split("/");
             return date + "T00:00:00+00:00";
         }
         catch (Exception exc){
@@ -119,5 +118,5 @@ public class FileProcessingController {
                 System.out.println("Exception : " + e.toString());
             }
         }
-    }
+    }*/
 }
