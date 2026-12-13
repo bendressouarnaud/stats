@@ -147,17 +147,20 @@ public class StatistiqueService {
             default:
                 // ARTISAN :
                 Tuple totalArtisanDef = artisanRepository.findTotalArtisan(0);
+                Tuple totalArtisanDefOld = artisanRepository.findTotalArtisanOld();
                 Tuple totalArtisanDefRenew = artisanRepository.findTotalArtisan(3);
                 int populationArtisanDef = (totalArtisanDef.get("tot", Long.class)).intValue();
+                int populationArtisanDefOld = (totalArtisanDefOld.get("tot", Long.class)).intValue();
                 int populationArtisanDefRenew = (totalArtisanDefRenew.get("tot", Long.class)).intValue();
-                long attenduArtisanDef = (15000L * populationArtisanDef) + (5000L * populationArtisanDefRenew);
+                long attenduArtisanDef = (15000L * populationArtisanDef) + (5000L * populationArtisanDefRenew)
+                        + (5000L * populationArtisanDefOld);
                 // En cours
                 Tuple encoursTupleArtisanDef = paiementEnrolementRepository.
                         findAmountPaidByArtisan();
                 long encoursArtisanDef = encoursTupleArtisanDef.get("total", Long.class);
                 double pourcentageArtisanDef = (double) (encoursArtisanDef * 100) / attenduArtisanDef;
                 retour.add(new StatsBean("Artisans",
-                        (populationArtisanDef + populationArtisanDefRenew),
+                        (populationArtisanDef + populationArtisanDefRenew + populationArtisanDefOld),
                         attenduArtisanDef, encoursArtisanDef, roundValue(pourcentageArtisanDef)));
 
                 // APPRENTI :

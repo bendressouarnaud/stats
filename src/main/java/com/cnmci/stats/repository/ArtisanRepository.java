@@ -158,6 +158,10 @@ public interface ArtisanRepository extends CrudRepository<Artisan, Long> {
     @Query(value = "select count(*) as tot from artisan where statut_type = :statutType",
             nativeQuery = true)
     Tuple findTotalArtisan(int statutType);
+    @Query(value = "select count(*) as tot from artisan_old a where a.contact1 " +
+            "not in (select contact1 from artisan)",
+            nativeQuery = true)
+    Tuple findTotalArtisanOld();
 
 
     // those who have not paid yet or have paid a part :
