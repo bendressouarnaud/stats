@@ -89,4 +89,9 @@ public interface CompagnonRepository extends CrudRepository<Compagnon, Long> {
     Tuple findTotal();
 
     List<Compagnon> findAllByRappelSmsAndStatutPaiementIn(int rappelSms, List<Integer> statutPaiement);
+
+    @Query(value = "select a.* from compagnon a where a.statut_kyc = 1 and a.statut_paiement = 2 and " +
+            "date(a.date_expiration) = date(now())",
+            nativeQuery = true)
+    List<Compagnon> getWhoseCardsExpireToday();
 }

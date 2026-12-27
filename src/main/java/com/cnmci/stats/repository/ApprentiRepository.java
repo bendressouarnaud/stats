@@ -92,4 +92,9 @@ public interface ApprentiRepository extends CrudRepository<Apprenti, Long> {
     Tuple findTotal();
 
     List<Apprenti> findAllByRappelSmsAndStatutPaiementIn(int rappelSms, List<Integer> statutPaiement);
+
+    @Query(value = "select a.* from apprenti a where a.statut_kyc = 1 and a.statut_paiement = 2 and " +
+            "date(a.date_expiration) = date(now())",
+            nativeQuery = true)
+    List<Apprenti> getWhoseCardsExpireToday();
 }

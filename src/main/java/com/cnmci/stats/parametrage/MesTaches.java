@@ -1,5 +1,6 @@
 package com.cnmci.stats.parametrage;
 
+import com.cnmci.core.enums.StatutType;
 import com.cnmci.core.model.*;
 import com.cnmci.stats.LibelleTotal;
 import com.cnmci.stats.beans.*;
@@ -43,6 +44,8 @@ public class MesTaches {
     ProfilRepository profilRepository;
     @Autowired
     ProcesVerbalRepository procesVerbalRepository;
+    @Autowired
+    HistoriqueVieRepository historiqueVieRepository;
     @Autowired
     SmsService smsService;
     @Autowired
@@ -538,6 +541,57 @@ public class MesTaches {
             mailService.mailStatisticForRecovery(listeDonne, "gvamaracoulibaly@gmail.com", tabEmail);
         } catch (Exception e) {
             System.out.println("sendTotalNotPaidArtisanByCrm(...) : " + e.toString());
+        }
+    }
+
+    @Scheduled(cron="0 0 21 * * *", zone="Africa/Nouakchott")
+    @Transactional
+    public void renewEntitiesStatusAfterOneYearLife(){
+        try{
+            // ARTISAN :
+            artisanRepository.getWhoseCardsExpireToday()
+                .forEach(artisan -> {
+                    artisan.setStatutPaiement(0);
+                    artisan.setStatutType(StatutType.RENOUVELLEMENT); // Force this one :
+                    // Now hit 'Historique_vie' to track DATA from this ARTISAN :
+                    historiqueVieRepository.save(
+                            HistoriqueVie.builder()
+                                    .artisan(artisan)
+                                    .build()
+                    );
+                }
+            );
+
+            // APPRENTI :
+            apprentiRepository.getWhoseCardsExpireToday()
+                .forEach(apprenti -> {
+                    apprenti.setStatutPaiement(0);
+                    apprenti.setStatutType(StatutType.RENOUVELLEMENT); // Force this one :
+                    // Now hit 'Historique_vie' to track DATA from this :
+                    historiqueVieRepository.save(
+                        HistoriqueVie.builder()
+                            .apprenti(apprenti)
+                            .build()
+                    );
+                }
+            );
+
+            // COMPAGNON :
+            compagnonRepository.getWhoseCardsExpireToday()
+                .forEach(compagnon -> {
+                    compagnon.setStatutPaiement(0);
+                    compagnon.setStatutType(StatutType.RENOUVELLEMENT); // Force this one :
+                    // Now hit 'Historique_vie' to track DATA from this :
+                    historiqueVieRepository.save(
+                        HistoriqueVie.builder()
+                            .compagnon(compagnon)
+                            .build()
+                    );
+                }
+            );
+
+        } catch (Exception e) {
+            System.out.println("renewEntitiesStatusAfterOneYearLife(...) : " + e.toString());
         }
     }
 }

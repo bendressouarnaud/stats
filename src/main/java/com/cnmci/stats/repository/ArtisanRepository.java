@@ -791,4 +791,9 @@ public interface ArtisanRepository extends CrudRepository<Artisan, Long> {
             "a where montant_total_a_recouvrer <> montant_deja_recouvrer",
             nativeQuery = true)
     List<Tuple> getStatisticsAboutAmountToRecover();
+
+    @Query(value = "select a.* from artisan a where a.statut_kyc = 1 and a.statut_paiement = 2 and " +
+            "date(a.date_expiration) = date(now())",
+            nativeQuery = true)
+    List<Artisan> getWhoseCardsExpireToday();
 }
