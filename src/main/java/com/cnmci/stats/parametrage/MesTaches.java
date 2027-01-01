@@ -47,6 +47,8 @@ public class MesTaches {
     @Autowired
     HistoriqueVieRepository historiqueVieRepository;
     @Autowired
+    PaiementEnrolementRepository paiementEnrolementRepository;
+    @Autowired
     SmsService smsService;
     @Autowired
     MailService mailService;
@@ -559,6 +561,11 @@ public class MesTaches {
                                     .artisan(artisan)
                                     .build()
                     );
+                    //
+                    paiementEnrolementRepository.findAllByArtisan(artisan)
+                            .forEach(paiementEnrolement -> {
+                                paiementEnrolement.setTaggedForRenew(true);
+                            });
                 }
             );
 
@@ -573,6 +580,11 @@ public class MesTaches {
                             .apprenti(apprenti)
                             .build()
                     );
+                    //
+                    paiementEnrolementRepository.findAllByApprenti(apprenti)
+                            .forEach(paiementEnrolement -> {
+                                paiementEnrolement.setTaggedForRenew(true);
+                            });
                 }
             );
 
@@ -587,6 +599,11 @@ public class MesTaches {
                             .compagnon(compagnon)
                             .build()
                     );
+                    //
+                    paiementEnrolementRepository.findAllByCompagnon(compagnon)
+                            .forEach(paiementEnrolement -> {
+                                paiementEnrolement.setTaggedForRenew(true);
+                            });
                 }
             );
 
