@@ -359,10 +359,11 @@ public interface ArtisanRepository extends CrudRepository<Artisan, Long> {
             nativeQuery = true)
     List<Tuple> getCrmTotalPaymentByMonth(long idCrm);
 
-    // CONTROLE :
+    // CONTROLE : in (2002,2003,3552,3603)
     @Query(value = "select extract(month from a.created_at) mois, sum(a.montant) tot " +
             "from paiement_enrolement a inner join utilisateur b on a.utilisateur_id = b.id " +
-            "where b.id in (2002,2003,3552,3603) group by extract(month from a.created_at) " +
+            "where b.profil_id = 16 and extract (YEAR from a.created_at) = extract (YEAR from now()) " +
+            "group by extract(month from a.created_at) " +
             "order by extract(month from a.created_at) asc",
             nativeQuery = true)
     List<Tuple> getGlobalTotalRecouvrementFromCallCenterTeamByMonth();
